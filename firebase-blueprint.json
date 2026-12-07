@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "ServerInfo": {
+      "title": "ServerInfo",
+      "description": "Canonical game realm configuration and status stored in Firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["SL-1", "SL-2"] },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "subtitle": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "mode": { "type": "string", "enum": ["pve", "pvp"] },
+        "badge": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "pvpEnabled": { "type": "boolean" },
+        "expMult": { "type": "number" },
+        "dropMult": { "type": "number" },
+        "goldMult": { "type": "number" },
+        "diamondMult": { "type": "number" },
+        "petExpMult": { "type": "number" },
+        "capacity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ONLINE", "MAINTENANCE"] },
+        "region": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "subtitle", "mode", "badge", "pvpEnabled", "expMult", "dropMult", "capacity", "status", "region", "updatedAt"]
+    },
+    "ServerOnlinePlayer": {
+      "title": "ServerOnlinePlayer",
+      "description": "Live online player presence inside a game realm",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "lv": { "type": "integer", "description": "Player level 1..120" },
+        "cp": { "type": "integer", "description": "Combat power 50..2000000000" },
+        "map": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "mapIdx": { "type": "integer", "description": "Map index 0..16" },
+        "classId": { "type": "string", "enum": ["swordsman", "mage", "assassin"] },
+        "serverId": { "type": "string", "enum": ["SL-1", "SL-2"] },
+        "lastSeen": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "lv", "cp", "map", "mapIdx", "classId", "serverId", "lastSeen", "updatedAt"]
+    },
+    "AccountProfile": {
+      "title": "AccountProfile",
+      "description": "Private user account preferences and active character slot",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "activeSlot": { "type": "integer", "description": "Active character slot 0..2" },
+        "preferredServer": { "type": "string", "enum": ["SL-1", "SL-2"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "activeSlot", "preferredServer", "updatedAt"]
+    },
+    "CharacterSlot": {
+      "title": "CharacterSlot",
+      "description": "Full character progression state for one of 3 character slots per user",
+      "type": "object",
+      "properties": {
+        "slotIndex": { "type": "integer", "description": "Slot index 0..2" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "classId": { "type": "string", "enum": ["swordsman", "mage", "assassin"] },
+        "appearance": { "type": "object", "description": "Character appearance preset (skinTone, hairColor, hairStyle, accentColor)" },
+        "lv": { "type": "integer", "description": "Character level 1..120" },
+        "xp": { "type": "integer" },
+        "hp": { "type": "number" },
+        "gold": { "type": "integer" },
+        "st": { "type": "integer" },
+        "map": { "type": "integer", "description": "Map index 0..16" },
+        "visitedMaps": { "type": "array", "description": "Map indices unlocked via in-world portals (1..17 entries)" },
+        "clr": { "type": "array", "description": "Quest clear counters per map (up to 17 entries)" },
+        "qs": { "type": "array", "description": "Quest progress objects per map (up to 17 entries)" },
+        "sk": { "type": "object", "description": "Learned skill levels keyed by skill ID" },
+        "sp": { "type": "integer" },
+        "bar": { "type": "array", "description": "Skill bar assignments up to 40 slots (5 pages x 8 slots)" },
+        "auto": { "type": "object", "description": "Auto-battle configuration including 40-slot skill mask" },
+        "pot": { "type": "integer" },
+        "potTiers": { "type": "object", "description": "3-tier potion inventory counts (t1, t2, t3)" },
+        "selectedPotTier": { "type": "integer", "description": "Selected potion tier 1..3" },
+        "unlockedClassTier": { "type": "integer", "description": "NPC-promoted class tier (1, 2, 3)" },
+        "pet": { "type": "object", "description": "Dragon companion pet state (acquired, lv 1..50, exp, freeRollsLeft 0..50, up to 35 option slots)" },
+        "statPts": { "type": "integer" },
+        "pvpKills": { "type": "integer" },
+        "dungeonTickets": { "type": "object", "description": "Owned dungeon entry tickets keyed by dungeon ID (dg_z2..dg_z12)" },
+        "stats": { "type": "object", "description": "Base allocated stats (str, agi, acc)" },
+        "gear": { "type": "object", "description": "7-slot equipment enhancement levels (weapon, helm, armor, arms, legs, ring, necklace: 0..15)" },
+        "ownedFash": { "type": "array", "description": "Owned fashion cosmetic IDs (1..32)" },
+        "fashion": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "cp": { "type": "integer", "description": "Combat power 50..2000000000" },
+        "pos": { "type": "object", "description": "Last saved world coordinates (x, z)" },
+        "settings": { "type": "object", "description": "Client settings (sfx, zoom, envFx, sfxVol, bgmVol)" },
+        "clientTs": { "type": "integer", "description": "Client monotonic save timestamp in ms" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotIndex", "username", "classId", "lv", "xp", "hp", "gold", "st", "map", "sp", "pot", "statPts", "cp", "fashion", "updatedAt"]
+    },
+    "LeaderboardRecord": {
+      "title": "LeaderboardRecord",
+      "description": "Public top combat power and wealth ranking entry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slotIndex": { "type": "integer", "description": "Slot index 0..2" },
+        "user": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "lv": { "type": "integer", "description": "Level 1..120" },
+        "cp": { "type": "integer", "description": "Combat power 50..2000000000" },
+        "gold": { "type": "integer" },
+        "st": { "type": "integer" },
+        "pvpKills": { "type": "integer" },
+        "classId": { "type": "string", "enum": ["swordsman", "mage", "assassin"] },
+        "server": { "type": "string", "enum": ["SL-1", "SL-2"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "user", "lv", "cp", "classId", "server", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/servers/{serverId}": {
+      "schema": { "$ref": "#/entities/ServerInfo" },
+      "description": "Public game realm definitions (SL-1, SL-2)"
+    },
+    "/servers/{serverId}/online/{uid}": {
+      "schema": { "$ref": "#/entities/ServerOnlinePlayer" },
+      "description": "Live online players in a server realm"
+    },
+    "/accounts/{uid}": {
+      "schema": { "$ref": "#/entities/AccountProfile" },
+      "description": "Owner-only account profile and preferences"
+    },
+    "/accounts/{uid}/characters/{slotIndex}": {
+      "schema": { "$ref": "#/entities/CharacterSlot" },
+      "description": "Owner-only character slots (0, 1, 2)"
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardRecord" },
+      "description": "Public CP ranking leaderboard across all account character slots"
+    }
+  }
+}

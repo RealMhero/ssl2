@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedOwner(uid) {
+      return isOwner(uid) && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'aomhaha502022@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && !id.matches('.*[/\\\\.].*');
+    }
+
+    function isValidServerId(serverId) {
+      return serverId == 'SL-1' || serverId == 'SL-2';
+    }
+
+    function isValidClassId(classId) {
+      return classId == 'swordsman' || classId == 'mage' || classId == 'assassin';
+    }
+
+    function isValidServerDoc(data, serverId) {
+      return isValidServerId(serverId)
+        && data.keys().hasAll(['id', 'name', 'subtitle', 'mode', 'badge', 'pvpEnabled', 'expMult', 'dropMult', 'capacity', 'status', 'region', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'subtitle', 'mode', 'badge', 'pvpEnabled', 'expMult', 'dropMult', 'goldMult', 'diamondMult', 'petExpMult', 'capacity', 'status', 'region', 'updatedAt'])
+        && data.id == serverId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+        && data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 200
+        && (data.mode == 'pve' || data.mode == 'pvp')
+        && data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40
+        && data.pvpEnabled is bool
+        && data.expMult is number && data.expMult > 0 && data.expMult <= 100
+        && data.dropMult is number && data.dropMult > 0 && data.dropMult <= 100
+        && (!('goldMult' in data) || (data.goldMult is number && data.goldMult > 0 && data.goldMult <= 100))
+        && (!('diamondMult' in data) || (data.diamondMult is number && data.diamondMult > 0 && data.diamondMult <= 100))
+        && (!('petExpMult' in data) || (data.petExpMult is number && data.petExpMult > 0 && data.petExpMult <= 100))
+        && data.capacity is int && data.capacity >= 10 && data.capacity <= 500
+        && (data.status == 'ONLINE' || data.status == 'MAINTENANCE')
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 40
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOnlineDoc(data, serverId, uid) {
+      return isValidServerId(serverId)
+        && isValidId(uid)
+        && data.keys().hasAll(['uid', 'name', 'lv', 'cp', 'map', 'mapIdx', 'classId', 'serverId', 'lastSeen', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'lv', 'cp', 'map', 'mapIdx', 'classId', 'serverId', 'lastSeen', 'updatedAt'])
+        && data.uid == uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 20
+        && data.lv is int && data.lv >= 1 && data.lv <= 120
+        && data.cp is int && data.cp >= 50 && data.cp <= 2000000000
+        && data.map is string && data.map.size() >= 1 && data.map.size() <= 64
+        && data.mapIdx is int && data.mapIdx >= 0 && data.mapIdx <= 16
+        && isValidClassId(data.classId)
+        && data.serverId == serverId
+        && data.lastSeen is int && data.lastSeen >= 0
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAccountDoc(data, uid) {
+      return isValidId(uid)
+        && data.keys().hasAll(['uid', 'displayName', 'activeSlot', 'preferredServer', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'activeSlot', 'preferredServer', 'updatedAt'])
+        && data.uid == uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && data.activeSlot is int && data.activeSlot >= 0 && data.activeSlot <= 2
+        && isValidServerId(data.preferredServer)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDungeonTickets(tickets) {
+      return tickets is map
+        && tickets.size() <= 7
+        && (tickets.size() == 0 || tickets.keys().hasOnly(['dg_z2', 'dg_z4', 'dg_z7', 'dg_z9', 'dg_z10', 'dg_z11', 'dg_z12']));
+    }
+
+    function isValidPotTiers(tiers) {
+      return tiers is map
+        && tiers.size() <= 3
+        && (tiers.size() == 0 || tiers.keys().hasOnly(['t1', 't2', 't3']))
+        && (!('t1' in tiers) || (tiers.t1 is int && tiers.t1 >= 0 && tiers.t1 <= 999))
+        && (!('t2' in tiers) || (tiers.t2 is int && tiers.t2 >= 0 && tiers.t2 <= 999))
+        && (!('t3' in tiers) || (tiers.t3 is int && tiers.t3 >= 0 && tiers.t3 <= 999));
+    }
+
+    function isValidPetData(pet) {
+      return pet is map
+        && pet.keys().hasAll(['acquired', 'lv', 'exp', 'freeRollsLeft', 'options'])
+        && pet.keys().hasOnly(['acquired', 'lv', 'exp', 'freeRollsLeft', 'options'])
+        && pet.acquired is bool
+        && pet.lv is int && pet.lv >= 1 && pet.lv <= 50
+        && pet.exp is number && pet.exp >= 0
+        && pet.freeRollsLeft is int && pet.freeRollsLeft >= 0 && pet.freeRollsLeft <= 50
+        && pet.options is list && pet.options.size() <= 35
+        && (pet.options.size() == 0 || pet.options[0] is map);
+    }
+
+    function isValidGearMap(gear) {
+      return gear is map
+        && gear.size() <= 7
+        && (gear.size() == 0 || gear.keys().hasOnly(['weapon', 'helm', 'armor', 'arms', 'legs', 'ring', 'necklace']))
+        && (!('weapon' in gear) || (gear.weapon is int && gear.weapon >= 0 && gear.weapon <= 15))
+        && (!('helm' in gear) || (gear.helm is int && gear.helm >= 0 && gear.helm <= 15))
+        && (!('armor' in gear) || (gear.armor is int && gear.armor >= 0 && gear.armor <= 15))
+        && (!('arms' in gear) || (gear.arms is int && gear.arms >= 0 && gear.arms <= 15))
+        && (!('legs' in gear) || (gear.legs is int && gear.legs >= 0 && gear.legs <= 15))
+        && (!('ring' in gear) || (gear.ring is int && gear.ring >= 0 && gear.ring <= 15))
+        && (!('necklace' in gear) || (gear.necklace is int && gear.necklace >= 0 && gear.necklace <= 15));
+    }
+
+    function isValidCharacterDoc(data, slotIndex) {
+      return (slotIndex == '0' || slotIndex == '1' || slotIndex == '2')
+        && data.keys().hasAll(['slotIndex', 'username', 'classId', 'lv', 'xp', 'hp', 'gold', 'st', 'map', 'sp', 'pot', 'statPts', 'cp', 'fashion', 'updatedAt'])
+        && data.keys().hasOnly(['slotIndex', 'username', 'classId', 'appearance', 'lv', 'xp', 'hp', 'gold', 'st', 'map', 'visitedMaps', 'clr', 'qs', 'sk', 'bar', 'sp', 'pot', 'potTiers', 'selectedPotTier', 'unlockedClassTier', 'pet', 'statPts', 'pvpKills', 'dungeonTickets', 'stats', 'gear', 'ownedFash', 'fashion', 'cp', 'auto', 'pos', 'settings', 'clientTs', 'updatedAt'])
+        && data.slotIndex is int
+        && ((slotIndex == '0' && data.slotIndex == 0) || (slotIndex == '1' && data.slotIndex == 1) || (slotIndex == '2' && data.slotIndex == 2))
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 20
+        && isValidClassId(data.classId)
+        && data.lv is int && data.lv >= 1 && data.lv <= 120
+        && data.xp is number && data.xp >= 0
+        && data.hp is number && data.hp >= 0
+        && data.gold is number && data.gold >= 0 && data.gold <= 1000000000
+        && data.st is number && data.st >= 0 && data.st <= 10000000
+        && data.map is int && data.map >= 0 && data.map <= 16
+        && (!('visitedMaps' in data) || (data.visitedMaps is list && data.visitedMaps.size() >= 1 && data.visitedMaps.size() <= 17 && data.visitedMaps[0] is int))
+        && (!('clr' in data) || (data.clr is list && data.clr.size() <= 17))
+        && (!('qs' in data) || (data.qs is list && data.qs.size() <= 17))
+        && (!('bar' in data) || (data.bar is list && data.bar.size() <= 40))
+        && (!('auto' in data) || (data.auto is map && (!('mask' in data.auto) || (data.auto.mask is string && data.auto.mask.size() <= 40))))
+        && (!('ownedFash' in data) || (data.ownedFash is list && data.ownedFash.size() >= 1 && data.ownedFash.size() <= 32 && data.ownedFash[0] is string))
+        && data.sp is int && data.sp >= 0 && data.sp <= 1000
+        && data.pot is int && data.pot >= 0 && data.pot <= 999
+        && (!('potTiers' in data) || isValidPotTiers(data.potTiers))
+        && (!('selectedPotTier' in data) || (data.selectedPotTier is int && (data.selectedPotTier == 1 || data.selectedPotTier == 2 || data.selectedPotTier == 3)))
+        && (!('unlockedClassTier' in data) || (data.unlockedClassTier is int && data.unlockedClassTier >= 1 && data.unlockedClassTier <= 3))
+        && (!('pet' in data) || isValidPetData(data.pet))
+        && data.statPts is int && data.statPts >= 0 && data.statPts <= 5000
+        && (!('pvpKills' in data) || (data.pvpKills is int && data.pvpKills >= 0 && data.pvpKills <= 1000000))
+        && (!('dungeonTickets' in data) || isValidDungeonTickets(data.dungeonTickets))
+        && (!('gear' in data) || isValidGearMap(data.gear))
+        && data.cp is int && data.cp >= 50 && data.cp <= 2000000000
+        && data.fashion is string && data.fashion.size() >= 1 && data.fashion.size() <= 16
+        && data.updatedAt == request.time;
+    }
+
+    function isOwnedLeaderboardEntry(entryId) {
+      return isSignedIn() && request.auth.token.email_verified == true && (
+        entryId == request.auth.uid
+        || entryId == request.auth.uid + '_s0'
+        || entryId == request.auth.uid + '_s1'
+        || entryId == request.auth.uid + '_s2'
+      );
+    }
+
+    function isValidLeaderboardDoc(data, entryId) {
+      return isValidId(entryId)
+        && data.keys().hasAll(['uid', 'user', 'lv', 'cp', 'classId', 'server', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'slotIndex', 'user', 'lv', 'cp', 'gold', 'st', 'pvpKills', 'classId', 'server', 'updatedAt'])
+        && isValidId(data.uid)
+        && (!('slotIndex' in data) || (data.slotIndex is int && data.slotIndex >= 0 && data.slotIndex <= 2))
+        && data.user is string && data.user.size() >= 1 && data.user.size() <= 20
+        && data.lv is int && data.lv >= 1 && data.lv <= 120
+        && data.cp is int && data.cp >= 50 && data.cp <= 2000000000
+        && (!('gold' in data) || (data.gold is number && data.gold >= 0 && data.gold <= 1000000000))
+        && (!('st' in data) || (data.st is number && data.st >= 0 && data.st <= 10000000))
+        && (!('pvpKills' in data) || (data.pvpKills is int && data.pvpKills >= 0 && data.pvpKills <= 1000000))
+        && isValidClassId(data.classId)
+        && isValidServerId(data.server)
+        && data.updatedAt == request.time;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /servers/{serverId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidServerId(serverId) && isValidServerDoc(request.resource.data, serverId);
+      allow update: if isAdmin() && isValidServerId(serverId) && isValidServerDoc(request.resource.data, serverId)
+        && (!('id' in resource.data) || request.resource.data.id == resource.data.id);
+      allow delete: if false;
+
+      match /online/{uid} {
+        allow get, list: if true;
+        allow create: if isVerifiedOwner(uid) && isValidOnlineDoc(request.resource.data, serverId, uid);
+        allow update: if isVerifiedOwner(uid) && isValidOnlineDoc(request.resource.data, serverId, uid)
+          && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid);
+        allow delete: if isVerifiedOwner(uid) || isAdmin();
+      }
+    }
+
+    match /accounts/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerifiedOwner(uid) && isValidAccountDoc(request.resource.data, uid);
+      allow update: if isVerifiedOwner(uid) && isValidAccountDoc(request.resource.data, uid)
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid);
+      allow delete: if isVerifiedOwner(uid) || isAdmin();
+
+      match /characters/{slotIndex} {
+        allow get, list: if isOwner(uid) || isAdmin();
+        allow create, update: if (isVerifiedOwner(uid) || isAdmin()) && isValidCharacterDoc(request.resource.data, slotIndex);
+        allow delete: if (isVerifiedOwner(uid) || isAdmin()) && (slotIndex == '0' || slotIndex == '1' || slotIndex == '2');
+      }
+    }
+
+    match /{path=**}/characters/{slotIndex} {
+      allow get, list: if isAdmin();
+    }
+
+    match /leaderboard/{entryId} {
+      allow get, list: if true;
+      allow create: if ((isOwnedLeaderboardEntry(entryId) && request.resource.data.uid == request.auth.uid) || isAdmin())
+        && isValidLeaderboardDoc(request.resource.data, entryId);
+      allow update: if ((isOwnedLeaderboardEntry(entryId) && request.resource.data.uid == request.auth.uid) || isAdmin())
+        && isValidLeaderboardDoc(request.resource.data, entryId)
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid);
+      allow delete: if isOwnedLeaderboardEntry(entryId) || isAdmin();
+    }
+  }
+}

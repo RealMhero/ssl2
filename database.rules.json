@@ -1,0 +1,88 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "players": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['activeSlot']) && newData.child('activeSlot').isNumber() && newData.child('activeSlot').val() >= 0 && newData.child('activeSlot').val() <= 2",
+        "slots": {
+          "$slotIdx": {
+            ".validate": "($slotIdx === '0' || $slotIdx === '1' || $slotIdx === '2') && (!newData.exists() || (newData.hasChildren(['username', 'classId', 'lv', 'gold', 'st', 'map']) && newData.child('username').isString() && newData.child('username').val().length >= 1 && newData.child('username').val().length <= 20 && (newData.child('classId').val() === 'swordsman' || newData.child('classId').val() === 'mage' || newData.child('classId').val() === 'assassin') && newData.child('lv').isNumber() && newData.child('lv').val() >= 1 && newData.child('lv').val() <= 120 && newData.child('gold').isNumber() && newData.child('gold').val() >= 0 && newData.child('gold').val() <= 1000000000 && newData.child('st').isNumber() && newData.child('st').val() >= 0 && newData.child('st').val() <= 10000000 && newData.child('pot').isNumber() && newData.child('pot').val() >= 0 && newData.child('pot').val() <= 999 && newData.child('map').isNumber() && newData.child('map').val() >= 0 && newData.child('map').val() <= 14 && newData.child('cp').isNumber() && newData.child('cp').val() >= 50 && newData.child('cp').val() <= 50000000))"
+          }
+        }
+      }
+    },
+    "leaderboard": {
+      ".read": true,
+      ".indexOn": ["cp", "pvpKills", "gold", "st"],
+      "$uid": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['uid', 'user', 'lv', 'cp', 'server']) && newData.child('uid').isString() && newData.child('user').isString() && newData.child('user').val().length >= 1 && newData.child('user').val().length <= 20 && newData.child('lv').isNumber() && newData.child('lv').val() >= 1 && newData.child('lv').val() <= 120 && newData.child('cp').isNumber() && newData.child('cp').val() >= 50 && newData.child('cp').val() <= 50000000 && (newData.child('server').val() === 'SL-1' || newData.child('server').val() === 'SL-2')"
+      }
+    },
+    "servers": {
+      "$serverId": {
+        ".validate": "$serverId === 'SL-1' || $serverId === 'SL-2'",
+        "players": {
+          ".read": true,
+          "$playerUid": {
+            ".write": "auth != null",
+            ".validate": "!newData.exists() || (newData.hasChildren(['username', 'classId', 'lv', 'map', 'x', 'z', 'lastSeen']) && newData.child('username').isString() && newData.child('username').val().length >= 1 && newData.child('username').val().length <= 20 && (newData.child('classId').val() === 'swordsman' || newData.child('classId').val() === 'mage' || newData.child('classId').val() === 'assassin') && newData.child('lv').isNumber() && newData.child('lv').val() >= 1 && newData.child('lv').val() <= 120 && newData.child('map').isNumber() && newData.child('map').val() >= 0 && newData.child('map').val() <= 14 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('maxHp').isNumber() && newData.child('maxHp').val() >= 1 && newData.child('x').isNumber() && newData.child('x').val() >= -130 && newData.child('x').val() <= 130 && newData.child('z').isNumber() && newData.child('z').val() >= -130 && newData.child('z').val() <= 130 && newData.child('lastSeen').isNumber() && newData.child('lastSeen').val() <= now + 60000)"
+          }
+        },
+        "scenes": {
+          ".read": true,
+          "$mapIdx": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.hasChildren(['mapIdx', 'seed', 'bossSpawn']) && newData.child('mapIdx').isNumber() && newData.child('mapIdx').val() >= 0 && newData.child('mapIdx').val() <= 14"
+          }
+        },
+        "mobs": {
+          ".read": true,
+          "$mapIdx": {
+            "$mobId": {
+              ".write": "auth != null",
+              ".validate": "!newData.exists() || (newData.hasChildren(['hp', 'maxHp']) && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('maxHp').isNumber() && newData.child('maxHp').val() >= 1 && (!newData.child('x').exists() || (newData.child('x').isNumber() && newData.child('x').val() >= -130 && newData.child('x').val() <= 130)) && (!newData.child('z').exists() || (newData.child('z').isNumber() && newData.child('z').val() >= -130 && newData.child('z').val() <= 130)))"
+            }
+          }
+        },
+        "drops": {
+          ".read": true,
+          "$mapIdx": {
+            "$dropId": {
+              ".write": "auth != null && ((!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && (!data.child('claimedBy').exists() || data.child('claimedBy').val() === '' || data.child('claimedBy').val() === auth.uid)) || (data.exists() && newData.exists() && (!data.child('claimedBy').exists() || data.child('claimedBy').val() === '') && newData.child('claimedBy').isString() && newData.child('claimedBy').val().length > 0 && newData.child('type').val() === data.child('type').val() && newData.child('amount').val() === data.child('amount').val()))",
+              ".validate": "!newData.exists() || (newData.hasChildren(['type', 'amount', 'x', 'z', 'by']) && (newData.child('type').val() === 'gold' || newData.child('type').val() === 'st' || newData.child('type').val() === 'pot') && newData.child('amount').isNumber() && newData.child('amount').val() >= 1 && ((newData.child('type').val() === 'gold' && newData.child('amount').val() <= 250000) || (newData.child('type').val() === 'st' && newData.child('amount').val() <= 100) || (newData.child('type').val() === 'pot' && newData.child('amount').val() <= 10)) && newData.child('x').isNumber() && newData.child('x').val() >= -130 && newData.child('x').val() <= 130 && newData.child('z').isNumber() && newData.child('z').val() >= -130 && newData.child('z').val() <= 130 && newData.child('by').isString())"
+            }
+          }
+        },
+        "chests": {
+          ".read": true,
+          "$mapIdx": {
+            "$chestIdx": {
+              ".write": "auth != null && (!data.exists() || !data.child('opened').val() || data.child('respawnAt').val() <= now)",
+              ".validate": "newData.hasChildren(['opened', 'openedBy', 'respawnAt']) && newData.child('opened').isBoolean() && newData.child('openedBy').isString() && newData.child('respawnAt').isNumber() && newData.child('respawnAt').val() <= now + 35000"
+            }
+          }
+        },
+        "fx": {
+          ".read": true,
+          "$fxId": {
+            ".write": "auth != null",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'type', 'x', 'y', 'z', 'ts']) && newData.child('uid').isString() && newData.child('type').isString() && newData.child('x').isNumber() && newData.child('x').val() >= -130 && newData.child('x').val() <= 130 && newData.child('z').isNumber() && newData.child('z').val() >= -130 && newData.child('z').val() <= 130 && newData.child('ts').isNumber() && newData.child('ts').val() <= now + 60000)"
+          }
+        },
+        "pvpHits": {
+          "$targetUid": {
+            ".read": "auth != null",
+            "$hitId": {
+              ".write": "auth != null && ($serverId === 'SL-1' || $serverId === 'SL-2') && (!data.exists() || !newData.exists())",
+              ".validate": "!newData.exists() || (newData.hasChildren(['fromUid', 'fromName', 'dmg', 'ts']) && newData.child('fromUid').isString() && newData.child('fromUid').val() !== $targetUid && newData.child('fromName').isString() && newData.child('dmg').isNumber() && newData.child('dmg').val() >= 1 && newData.child('dmg').val() <= 350000 && newData.child('ts').isNumber() && newData.child('ts').val() <= now + 60000)"
+            }
+          }
+        }
+      }
+    }
+  }
+}

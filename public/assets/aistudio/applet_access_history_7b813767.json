@@ -1,0 +1,15 @@
+{
+  "applets": [{
+    "lastAccessTime": "2026-12-07T06:01:42.034829Z",
+    "firstAccessTime": "2026-12-07T06:01:42.034829Z",
+    "source": {
+      "sourceType": "SPANNER",
+      "spanner": {
+        "id": "7914cb8f-5cf8-45f2-b879-8df8ca9e8a49"
+      }
+    },
+    "name": "SwordSlowLife: Chronicles of Aether",
+    "description": "3D Action RPG Online featuring 4 classes (Swordsman, Ninja, Archer, Mage), 3-character slots with shared account stash, real-time multiplayer sync, anti-cheat protection, and skill-based matchmaking.",
+    "runtimeType": 1
+  }]
+}
